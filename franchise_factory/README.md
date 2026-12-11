@@ -1,49 +1,46 @@
-# Genesis Franchise Factory
+# Genesis Franchise Factory — Engine migration copy
 
-The Franchise Factory is now an integrated production subsystem of `genesis-engine`.
+> **Canonical ownership:** This directory is a temporary migration copy only. The canonical Genesis Franchise Factory source, specifications, workflows, lifecycle, production graph, and artifact contracts are owned by [genesis-franchise-factory](https://github.com/A-TownChain-Okosystems/genesis-franchise-factory).
 
-## Boundary
+## Status
+
+The implementation under `franchise_factory/gff/` is a divergent migration snapshot and is not the canonical package. The standalone `genesis-franchise-factory` repository owns the production implementation and its contracts. Existing tests in this directory validate only this local snapshot; they do not establish compatibility with, or verification of, a pinned canonical GFF revision.
+
+Do not add new franchise-domain, workflow, lifecycle, production-graph, DAO, or GFF artifact-contract features here. Changes required for those capabilities belong in the canonical GFF repository.
+
+## Current integration status
+
+The canonical GFF repository is the only source for new production-domain changes. This Engine directory remains present solely for controlled migration, parity analysis, and rollback. Until the exact canonical package revision is pinned and verified by Engine adapter/contract tests, no canonical runtime integration or production cutover is claimed.
+
+## Migration boundary
+
+The intended integration direction is:
 
 ```text
-Franchise Factory
-  ├─ 17 AI production workflows
-  ├─ Game Factory dependency graph
-  ├─ Artifact + provenance contracts
-  ├─ Franchise core pipeline
-  ├─ DAO model
-  └─ Lifecycle Manager
-          │
-          ▼
-Genesis Engine Runtime / Build / Editor / SDK
-          │
-          ▼
-Games and franchises
+genesis-franchise-factory (production SSOT)
+                  |
+       versioned contracts / adapter
+                  |
+                  v
+genesis-engine (runtime SSOT)
 ```
 
-`genesis-chronicles` remains an independent consumer/flagship title and is not a dependency of this subsystem.
+The Engine may own a narrow adapter that translates validated production requests into public Engine runtime/build APIs. It must not own or reimplement GFF domain policy, factory orchestration, workflow definitions, lifecycle, dependency graphs, or GFF artifact semantics.
 
-## Components
+## Migration restrictions
 
-- `gff/core.py` — AD-20 franchise registry and pipeline orchestration
-- `gff/dao.py` — ATC-9900 franchise DAO model
-- `gff/lifecycle.py` — AD-43 lifecycle state machine
-- `gff/spec_loader.py` — canonical `.atc` descriptor loader
-- `gff/workflows.py` — 17 provider-neutral AI factory workflows
-- `gff/artifacts.py` — typed artifact/provenance/evidence contracts
-- `gff/game_factory.py` — deterministic Game Factory dependency graph
+- Do not delete, relocate, or switch production execution paths from this directory until the G0–G5 acceptance gates in `docs/architecture/ADR-001-GENESIS-ENGINE-GFF-BOUNDARY.md` are satisfied.
+- Do not add a floating-branch dependency on GFF. The canonical package must be pinned to an immutable commit or release, and the exact resolved package/source SHA must be recorded in CI evidence.
+- Before enabling the canonical package, CI must prove the imported `gff` module resolves to the pinned distribution and not this local directory. Include an explicit import-origin assertion and a negative regression check against local-path shadowing.
+- Keep the existing migration source available for comparison and rollback until consolidation is approved.
+- Do not interpret local test success as canonical GFF integration evidence.
 
-## Game Factory
+## Historical implementation map
 
-The Game Factory models Concept, World, Lore, Character, Creature, Combat, Quest, Level, Item, Weapon, Animation, AI NPC, Audio, VFX, Economy, Multiplayer, Build, Testing and LiveOps as typed production stages.
+The files currently present under `gff/` include the previous reference implementation of franchise core, DAO model, lifecycle, specification loading, workflows, artifacts, and the Game Factory graph. They are retained solely to support controlled migration and parity analysis.
 
-The graph fails closed on missing producers and dependency cycles and exposes a deterministic topological order.
+## Verification
 
-## AI boundary
+The workflow in this directory currently tests the local migration copy. Canonical GFF quality and security evidence must be obtained from the standalone GFF repository at the exact dependency SHA. Engine adapter contract and integration tests must then run against that same pinned revision.
 
-The workflow engine does not call an AI provider directly. Model providers, credentials and external side effects are supplied through injected executors. This preserves deterministic orchestration and keeps provider concerns outside the core.
-
-## Engine integration
-
-The subsystem is located under `franchise_factory/` rather than being made a Rust workspace member. This preserves the existing Python reference implementation while making the Franchise Factory part of the Genesis Engine repository and CI/documentation surface.
-
-Production adapters to engine runtime systems, GCL/ATC-VM and external providers remain explicit integration boundaries and must be backed by implementation evidence before being marked production-ready.
+No production adapter or canonical package integration is claimed by this document.

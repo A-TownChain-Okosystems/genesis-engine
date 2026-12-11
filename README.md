@@ -31,39 +31,39 @@ technology:
 
 Genesis Engine ist die **general-purpose Game-Development-Plattform** des A-TownChain-Ökosystems. Die Engine stellt wiederverwendbare Runtime-, Simulations-, Tooling-, SDK- und Produktionsfunktionen bereit. `genesis-chronicles` ist ein unabhängiger Consumer/Flagship-Titel und keine technische Voraussetzung für die Engine.
 
-Die kanonische Cargo-Workspace-Struktur umfasst Runtime-, Simulation-, Rendering-, AI-, Networking-, Editor-, Build- und SDK-Module. Zusätzlich ist die **Genesis Franchise Factory** als integrierter Produktionssubsystem-Bereich unter `franchise_factory/` Bestandteil dieses Repositories.
+Die kanonische Cargo-Workspace-Struktur umfasst Runtime-, Simulation-, Rendering-, AI-, Networking-, Editor-, Build- und SDK-Module. Die **Genesis Franchise Factory (GFF)** ist ein eigenständiges Produktionssystem im Repository `genesis-franchise-factory`. Der Engine-lokale Bestand unter `franchise_factory/` ist ausschließlich eine zeitlich begrenzte Migrationskopie; er ist keine kanonische GFF-Implementierung und wird erst nach den dokumentierten Integrations- und Konsolidierungsgates entfernt oder verlagert.
 
 ## Genesis Franchise Factory
 
-Die Franchise Factory ist jetzt im Genesis-Engine-Repository verankert und umfasst die vollständige Orchestrierungsbasis:
+### Ownership and source of truth
 
-- 17 AI-Produktions-Workflows
-- Franchise Core / AD-20 Pipeline
-- DAO-Modell / ATC-9900
-- Lifecycle Manager / AD-43
-- Typed Artifact + Provenance/Evidence Contracts
-- Game Factory Dependency Graph mit Build, QA und LiveOps
-- Python-Referenzimplementierung und integrierte Regressionstests
-- eigene Python-Quality-Gates in GitHub Actions
+| Responsibility | Canonical owner | Boundary |
+|---|---|---|
+| Runtime, simulation, rendering, engine lifecycle, public Engine APIs | `genesis-engine` | Runtime SSOT |
+| Franchise domain, production workflows, lifecycle, production graph, artifact/provenance contracts | `genesis-franchise-factory` | Production SSOT |
+| Engine integration | `genesis-engine` adapter | Adapter only; no GFF domain ownership |
 
-```text
-franchise_factory/
-├── gff/
-│   ├── core.py
-│   ├── dao.py
-│   ├── lifecycle.py
-│   ├── spec_loader.py
-│   ├── workflows.py
-│   ├── artifacts.py
-│   └── game_factory.py
-├── tests/
-├── specs/
-└── docs/
-```
+The dependency direction is one-way: GFF may consume versioned public Engine interfaces through an explicit adapter boundary. The Engine must not reimplement GFF workflows, lifecycle policy, DAO semantics, production orchestration, dependency-graph policy, or artifact contracts.
 
-Die Factory sitzt innerhalb der Engine-Plattform, ohne `genesis-chronicles` zur technischen Abhängigkeit zu machen. Provider, externe Side Effects und Chain-/VM-Anbindungen bleiben explizite Integrationsgrenzen und werden nicht als implementiert ausgegeben, solange keine Evidence vorliegt.
+### Migration copy
 
-Weitere Details: [`franchise_factory/README.md`](franchise_factory/README.md).
+The directory `franchise_factory/` in this repository is a historical migration copy. It is divergent from the canonical GFF repository and must not receive new GFF domain features. Its local tests exercise only that copy; they do not prove compatibility with the canonical package or establish a production integration.
+
+The migration copy remains available for parity analysis and rollback until the G0–G5 acceptance gates are satisfied. Do not delete it, change production execution paths, or introduce a floating-branch dependency before those gates pass.
+
+### Integration acceptance
+
+Before enabling canonical GFF consumption, the integration must demonstrate all of the following:
+
+1. A versioned public contract and narrow Engine-owned adapter are defined.
+2. The canonical GFF dependency is pinned to an immutable commit or release.
+3. CI proves that the imported `gff` package resolves to that pinned distribution, not the local migration directory.
+4. Contract and integration tests execute against the exact pinned GFF revision.
+5. Runtime behavior, rollback, and migration-copy retirement are explicitly validated and documented.
+
+No production adapter, canonical-package runtime integration, or completed migration is claimed by this README.
+
+Canonical production source: [genesis-franchise-factory](https://github.com/A-TownChain-Okosystems/genesis-franchise-factory). Migration details: [`franchise_factory/README.md`](franchise_factory/README.md).
 
 ## Purpose
 
@@ -78,7 +78,7 @@ Genesis Engine ist für die generische Laufzeit- und Simulationsinfrastruktur de
 - AI- und Networking-Integration
 - Editor- und Entwicklerwerkzeuge
 - SDK- und Build-/Packaging-Infrastruktur
-- Franchise- und Game-Production-Orchestrierung über die integrierte Franchise Factory
+- Engine-seitige Runtime-/Build-Integration für Produktionssysteme über versionierte öffentliche Schnittstellen (GFF-Ownership verbleibt im eigenständigen GFF-Repository)
 
 Spielspezifische Logik gehört in das jeweilige Spiel-Repository. Generische Features werden nur über den vorgesehenen Feature-Promotion-Prozess in die Engine übernommen.
 
@@ -99,7 +99,7 @@ AI / Network / Renderer / UI
        ↓
  Editor / Tools / CLI / Build / SDK
        ↓
- Franchise Factory / Production Orchestration
+ Production Adapter (optional; no GFF domain ownership)
 ```
 
 ### Ecosystem Boundary
@@ -181,8 +181,8 @@ Testergebnisse sind Evidence. Ein erfolgreicher Testlauf bedeutet nicht automati
 - `ARCHITECTURE.md` — technische Architektur
 - `STATUS.md` — aktueller Projektstatus
 - `ROADMAP.md` — Entwicklungs-Roadmap
-- `franchise_factory/README.md` — integrierte Franchise Factory
-- `franchise_factory/gff/` — Factory Runtime/Orchestration
+- `franchise_factory/README.md` — verbindliche Ownership- und Migrationsgrenze für den Engine-lokalen GFF-Bestand
+- `franchise_factory/gff/` — divergente Migrationskopie; nicht kanonisch, keine neuen GFF-Domain-Features
 - `docs/ENGINEERING_AUDIT.md` — Audit-Baseline
 - `docs/ENGINEERING_AUDIT_FINDINGS.md` — Findings
 
@@ -204,19 +204,3 @@ Apache-2.0 — A-TownChain-Okosystems. Details siehe [`LICENSE`](LICENSE).
 6. Verändere keine Chain-/VM-Grenzen, um Engine-Funktionalität zu implementieren.
 
 
-## Compliance
-
-<!-- ATC compliance badge -->
-![ATC COMPLIANCE](https://img.shields.io/badge/ATC%20COMPLIANCE-R3%20%C2%B7%20ATC--STD--201%2F202%2F203-brightgreen)
-
-## Architecture
-## Installation
-## Usage
-## Configuration
-## Development
-## Testing
-## Security
-## Governance
-## Contributing
-## License
-## Support
