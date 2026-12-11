@@ -70,9 +70,9 @@ This is a logical responsibility model, not a requirement for synchronous calls 
 - Introducing a second ECS, simulation, rendering, physics, workflow, or franchise runtime.
 - Claiming production readiness from a green CI run alone.
 
-## Current documentation drift
+## Documentation alignment in this proposal
 
-At the baseline Engine commit, `README.md` and `franchise_factory/README.md` describe GFF as an integrated Engine subsystem. This conflicts with canonical ownership in GFF ADR-001. A follow-up documentation alignment change is required after review; this ADR does not alter runtime code or those claims.
+At the inspected baseline Engine commit, `README.md` and `franchise_factory/README.md` described GFF as an integrated Engine subsystem. This conflicted with canonical ownership in GFF ADR-001. This proposal updates both files to identify the standalone GFF repository as the production SSOT and the Engine-local directory as migration-only. The Python workflow remains unchanged and still tests the local migration copy; it is not canonical package integration evidence.
 
 ## Evidence baseline
 
