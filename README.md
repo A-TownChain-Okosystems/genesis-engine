@@ -35,35 +35,35 @@ Die kanonische Cargo-Workspace-Struktur umfasst Runtime-, Simulation-, Rendering
 
 ## Genesis Franchise Factory
 
-Die kanonische Franchise Factory wird im eigenständigen Repository `genesis-franchise-factory` entwickelt. Der folgende Engine-lokale Bestand ist ein Migrationsbestand und darf nicht als zweite Source of Truth erweitert werden:
+### Ownership and source of truth
 
-- 17 AI-Produktions-Workflows
-- Franchise Core / AD-20 Pipeline
-- DAO-Modell / ATC-9900
-- Lifecycle Manager / AD-43
-- Typed Artifact + Provenance/Evidence Contracts
-- Game Factory Dependency Graph mit Build, QA und LiveOps
-- Python-Referenzimplementierung und integrierte Regressionstests
-- eigene Python-Quality-Gates in GitHub Actions
+| Responsibility | Canonical owner | Boundary |
+|---|---|---|
+| Runtime, simulation, rendering, engine lifecycle, public Engine APIs | `genesis-engine` | Runtime SSOT |
+| Franchise domain, production workflows, lifecycle, production graph, artifact/provenance contracts | `genesis-franchise-factory` | Production SSOT |
+| Engine integration | `genesis-engine` adapter | Adapter only; no GFF domain ownership |
 
-```text
-franchise_factory/
-├── gff/
-│   ├── core.py
-│   ├── dao.py
-│   ├── lifecycle.py
-│   ├── spec_loader.py
-│   ├── workflows.py
-│   ├── artifacts.py
-│   └── game_factory.py
-├── tests/
-├── specs/
-└── docs/
-```
+The dependency direction is one-way: GFF may consume versioned public Engine interfaces through an explicit adapter boundary. The Engine must not reimplement GFF workflows, lifecycle policy, DAO semantics, production orchestration, dependency-graph policy, or artifact contracts.
 
-Die GFF bleibt unabhängig von `genesis-chronicles` und von einer installierten Engine ausführbar. Eine spätere Engine-Anbindung erfolgt ausschließlich über versionierte öffentliche Verträge und einen Engine-eigenen Adapter. Provider, externe Side Effects und Chain-/VM-Anbindungen bleiben explizite Integrationsgrenzen und werden nicht als implementiert ausgegeben, solange keine Evidence vorliegt.
+### Migration copy
 
-Kanonische GFF-Quelle: [genesis-franchise-factory](https://github.com/A-TownChain-Okosystems/genesis-franchise-factory). Migrationshinweise: [`franchise_factory/README.md`](franchise_factory/README.md).
+The directory `franchise_factory/` in this repository is a historical migration copy. It is divergent from the canonical GFF repository and must not receive new GFF domain features. Its local tests exercise only that copy; they do not prove compatibility with the canonical package or establish a production integration.
+
+The migration copy remains available for parity analysis and rollback until the G0–G5 acceptance gates are satisfied. Do not delete it, change production execution paths, or introduce a floating-branch dependency before those gates pass.
+
+### Integration acceptance
+
+Before enabling canonical GFF consumption, the integration must demonstrate all of the following:
+
+1. A versioned public contract and narrow Engine-owned adapter are defined.
+2. The canonical GFF dependency is pinned to an immutable commit or release.
+3. CI proves that the imported `gff` package resolves to that pinned distribution, not the local migration directory.
+4. Contract and integration tests execute against the exact pinned GFF revision.
+5. Runtime behavior, rollback, and migration-copy retirement are explicitly validated and documented.
+
+No production adapter, canonical-package runtime integration, or completed migration is claimed by this README.
+
+Canonical production source: [genesis-franchise-factory](https://github.com/A-TownChain-Okosystems/genesis-franchise-factory). Migration details: [`franchise_factory/README.md`](franchise_factory/README.md).
 
 ## Purpose
 
@@ -181,8 +181,8 @@ Testergebnisse sind Evidence. Ein erfolgreicher Testlauf bedeutet nicht automati
 - `ARCHITECTURE.md` — technische Architektur
 - `STATUS.md` — aktueller Projektstatus
 - `ROADMAP.md` — Entwicklungs-Roadmap
-- `franchise_factory/README.md` — Migrationshinweise für den Engine-lokalen GFF-Bestand
-- `franchise_factory/gff/` — temporäre Migrationskopie; nicht kanonisch, keine neuen GFF-Domain-Features
+- `franchise_factory/README.md` — verbindliche Ownership- und Migrationsgrenze für den Engine-lokalen GFF-Bestand
+- `franchise_factory/gff/` — divergente Migrationskopie; nicht kanonisch, keine neuen GFF-Domain-Features
 - `docs/ENGINEERING_AUDIT.md` — Audit-Baseline
 - `docs/ENGINEERING_AUDIT_FINDINGS.md` — Findings
 
@@ -204,19 +204,3 @@ Apache-2.0 — A-TownChain-Okosystems. Details siehe [`LICENSE`](LICENSE).
 6. Verändere keine Chain-/VM-Grenzen, um Engine-Funktionalität zu implementieren.
 
 
-## Compliance
-
-<!-- ATC compliance badge -->
-![ATC COMPLIANCE](https://img.shields.io/badge/ATC%20COMPLIANCE-R3%20%C2%B7%20ATC--STD--201%2F202%2F203-brightgreen)
-
-## Architecture
-## Installation
-## Usage
-## Configuration
-## Development
-## Testing
-## Security
-## Governance
-## Contributing
-## License
-## Support
