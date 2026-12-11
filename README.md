@@ -31,11 +31,11 @@ technology:
 
 Genesis Engine ist die **general-purpose Game-Development-Plattform** des A-TownChain-Ökosystems. Die Engine stellt wiederverwendbare Runtime-, Simulations-, Tooling-, SDK- und Produktionsfunktionen bereit. `genesis-chronicles` ist ein unabhängiger Consumer/Flagship-Titel und keine technische Voraussetzung für die Engine.
 
-Die kanonische Cargo-Workspace-Struktur umfasst Runtime-, Simulation-, Rendering-, AI-, Networking-, Editor-, Build- und SDK-Module. Zusätzlich ist die **Genesis Franchise Factory** als integrierter Produktionssubsystem-Bereich unter `franchise_factory/` Bestandteil dieses Repositories.
+Die kanonische Cargo-Workspace-Struktur umfasst Runtime-, Simulation-, Rendering-, AI-, Networking-, Editor-, Build- und SDK-Module. Die **Genesis Franchise Factory (GFF)** ist ein eigenständiges Produktionssystem im Repository `genesis-franchise-factory`. Der Engine-lokale Bestand unter `franchise_factory/` ist ausschließlich eine zeitlich begrenzte Migrationskopie; er ist keine kanonische GFF-Implementierung und wird erst nach den dokumentierten Integrations- und Konsolidierungsgates entfernt oder verlagert.
 
 ## Genesis Franchise Factory
 
-Die Franchise Factory ist jetzt im Genesis-Engine-Repository verankert und umfasst die vollständige Orchestrierungsbasis:
+Die kanonische Franchise Factory wird im eigenständigen Repository `genesis-franchise-factory` entwickelt. Der folgende Engine-lokale Bestand ist ein Migrationsbestand und darf nicht als zweite Source of Truth erweitert werden:
 
 - 17 AI-Produktions-Workflows
 - Franchise Core / AD-20 Pipeline
@@ -61,9 +61,9 @@ franchise_factory/
 └── docs/
 ```
 
-Die Factory sitzt innerhalb der Engine-Plattform, ohne `genesis-chronicles` zur technischen Abhängigkeit zu machen. Provider, externe Side Effects und Chain-/VM-Anbindungen bleiben explizite Integrationsgrenzen und werden nicht als implementiert ausgegeben, solange keine Evidence vorliegt.
+Die GFF bleibt unabhängig von `genesis-chronicles` und von einer installierten Engine ausführbar. Eine spätere Engine-Anbindung erfolgt ausschließlich über versionierte öffentliche Verträge und einen Engine-eigenen Adapter. Provider, externe Side Effects und Chain-/VM-Anbindungen bleiben explizite Integrationsgrenzen und werden nicht als implementiert ausgegeben, solange keine Evidence vorliegt.
 
-Weitere Details: [`franchise_factory/README.md`](franchise_factory/README.md).
+Kanonische GFF-Quelle: [genesis-franchise-factory](https://github.com/A-TownChain-Okosystems/genesis-franchise-factory). Migrationshinweise: [`franchise_factory/README.md`](franchise_factory/README.md).
 
 ## Purpose
 
@@ -78,7 +78,7 @@ Genesis Engine ist für die generische Laufzeit- und Simulationsinfrastruktur de
 - AI- und Networking-Integration
 - Editor- und Entwicklerwerkzeuge
 - SDK- und Build-/Packaging-Infrastruktur
-- Franchise- und Game-Production-Orchestrierung über die integrierte Franchise Factory
+- Engine-seitige Runtime-/Build-Integration für Produktionssysteme über versionierte öffentliche Schnittstellen (GFF-Ownership verbleibt im eigenständigen GFF-Repository)
 
 Spielspezifische Logik gehört in das jeweilige Spiel-Repository. Generische Features werden nur über den vorgesehenen Feature-Promotion-Prozess in die Engine übernommen.
 
@@ -99,7 +99,7 @@ AI / Network / Renderer / UI
        ↓
  Editor / Tools / CLI / Build / SDK
        ↓
- Franchise Factory / Production Orchestration
+ Production Adapter (optional; no GFF domain ownership)
 ```
 
 ### Ecosystem Boundary
@@ -181,8 +181,8 @@ Testergebnisse sind Evidence. Ein erfolgreicher Testlauf bedeutet nicht automati
 - `ARCHITECTURE.md` — technische Architektur
 - `STATUS.md` — aktueller Projektstatus
 - `ROADMAP.md` — Entwicklungs-Roadmap
-- `franchise_factory/README.md` — integrierte Franchise Factory
-- `franchise_factory/gff/` — Factory Runtime/Orchestration
+- `franchise_factory/README.md` — Migrationshinweise für den Engine-lokalen GFF-Bestand
+- `franchise_factory/gff/` — temporäre Migrationskopie; nicht kanonisch, keine neuen GFF-Domain-Features
 - `docs/ENGINEERING_AUDIT.md` — Audit-Baseline
 - `docs/ENGINEERING_AUDIT_FINDINGS.md` — Findings
 
