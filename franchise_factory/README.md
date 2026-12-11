@@ -4,9 +4,13 @@
 
 ## Status
 
-The implementation under `franchise_factory/gff/` is divergent from the canonical GFF repository and is not the canonical package. Its existing tests validate only this local migration copy. They do not establish compatibility with, or verification of, a pinned canonical GFF revision.
+The implementation under `franchise_factory/gff/` is a divergent migration snapshot and is not the canonical package. The standalone `genesis-franchise-factory` repository owns the production implementation and its contracts. Existing tests in this directory validate only this local snapshot; they do not establish compatibility with, or verification of, a pinned canonical GFF revision.
 
 Do not add new franchise-domain, workflow, lifecycle, production-graph, DAO, or GFF artifact-contract features here. Changes required for those capabilities belong in the canonical GFF repository.
+
+## Current integration status
+
+The canonical GFF repository is the only source for new production-domain changes. This Engine directory remains present solely for controlled migration, parity analysis, and rollback. Until the exact canonical package revision is pinned and verified by Engine adapter/contract tests, no canonical runtime integration or production cutover is claimed.
 
 ## Migration boundary
 
@@ -26,8 +30,8 @@ The Engine may own a narrow adapter that translates validated production request
 ## Migration restrictions
 
 - Do not delete, relocate, or switch production execution paths from this directory until the G0–G5 acceptance gates in `docs/architecture/ADR-001-GENESIS-ENGINE-GFF-BOUNDARY.md` are satisfied.
-- Do not add a floating-branch dependency on GFF. The canonical package must be pinned to an immutable commit or release.
-- Before enabling the canonical package, CI must prove the imported `gff` module resolves to the pinned distribution and not this local directory.
+- Do not add a floating-branch dependency on GFF. The canonical package must be pinned to an immutable commit or release, and the exact resolved package/source SHA must be recorded in CI evidence.
+- Before enabling the canonical package, CI must prove the imported `gff` module resolves to the pinned distribution and not this local directory. Include an explicit import-origin assertion and a negative regression check against local-path shadowing.
 - Keep the existing migration source available for comparison and rollback until consolidation is approved.
 - Do not interpret local test success as canonical GFF integration evidence.
 
