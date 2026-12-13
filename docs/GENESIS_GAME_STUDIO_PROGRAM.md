@@ -128,7 +128,7 @@ A module or type existing in source does not establish a working feature. Generi
 **G0 remains OPEN.** This change adds the coordinating program and records a partial source inventory only. It does not modify runtime code, close engineering findings, claim a working editor, or claim production-ready rendering, physics, multiplayer or export.
 
 
-## 10. G0 live audit addendum — 2026-12-13
+## 10. G0 live audit addendum — 2026-12-13 (intermediate snapshot; superseded by sections 11–12)
 
 ### Exact repository and PR state
 
@@ -196,7 +196,7 @@ No runtime code is changed by this audit addendum.
 
 The earlier section 10 captured an intermediate state and is superseded by this reconciliation:
 
-- PR #50 current HEAD at this audit: `2dd35bb498e06bffd627b0e47b2b297ea0316777`.
+- PR #50 HEAD at the time of this follow-up: `2dd35bb498e06bffd627b0e47b2b297ea0316777`.
 - PR base SHA / observed main HEAD: `3c2be8c11c00bf5b6a1a4de87760004e9c5d35ef`.
 - PR state: OPEN / DRAFT; GitHub reports mergeable=true; one documentation file changed.
 - The 12 check-runs for the current HEAD completed successfully (12/12, conclusion=success).
@@ -267,3 +267,22 @@ Recommended resolution for approval: retain Python unchanged as a historical/ref
 4. Execute the Python four-test suite and headless demo at the exact recorded blobs; separately verify display-backed rendering where a display runner exists.
 5. Inspect renderer capability consumers and test the semantic contract before changing capability values.
 6. Keep runtime implementation changes blocked until G0 ownership and baseline gates close.
+
+
+## 12. G0.1 CI completion — 2026-12-13
+
+### Exact-SHA evidence
+
+- Audited commit: `dd058e0e0c06c4266ae98f6a8c02407af45e986c`.
+- GitHub check-runs endpoint returned 12 check-runs for this exact `head_sha`.
+- Result: **12/12 completed with conclusion `success`**.
+- Check names: CodeQL; analyze; Rust quality gates; Dependency review; Dependency security gate; cargo; determinism; dependency-review; audit (two check-runs); Analyze (python); cargo (second check-run).
+- Associated workflow runs: Dependency Review, Determinism Gate, Repository Governance (ATC-STD-201/202/203), SDK Build and Test, CodeQL and Enterprise CI — all completed with conclusion `success`.
+- PR #50 remains OPEN / DRAFT; GitHub reports mergeable=true. Head remains `dd058e0e0c06c4266ae98f6a8c02407af45e986c`; base SHA remains `3c2be8c11c00bf5b6a1a4de87760004e9c5d35ef` at this check.
+
+### Classification and limits
+
+- `CI_VERIFIED`: documentation commit `dd058e0e0c06c4266ae98f6a8c02407af45e986c` only.
+- This result supersedes the earlier pending/in-progress CI snapshot recorded before completion.
+- Green CI does not prove a runnable game, GPU backend, complete editor, Python test execution, or E2E behavior.
+- The 19-member Rust workspace source audit and the Python implementation/test rerun remain separate G0 tasks. No ownership decision or runtime modification is implied by this CI result.
