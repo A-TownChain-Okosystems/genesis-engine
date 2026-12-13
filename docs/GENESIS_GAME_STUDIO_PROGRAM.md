@@ -188,3 +188,82 @@ G0 remains OPEN. The immediate P0 sequence is:
 6. Only then authorize the smallest code change for the first runnable game vertical slice.
 
 No runtime code is changed by this audit addendum.
+
+
+## 11. G0 exact-SHA reconciliation — 2026-12-13 (follow-up)
+
+### Corrected PR and CI evidence
+
+The earlier section 10 captured an intermediate state and is superseded by this reconciliation:
+
+- PR #50 current HEAD at this audit: `2dd35bb498e06bffd627b0e47b2b297ea0316777`.
+- PR base SHA / observed main HEAD: `3c2be8c11c00bf5b6a1a4de87760004e9c5d35ef`.
+- PR state: OPEN / DRAFT; GitHub reports mergeable=true; one documentation file changed.
+- The 12 check-runs for the current HEAD completed successfully (12/12, conclusion=success).
+- Classification: CI_VERIFIED for this documentation commit only. This does not establish runtime, GPU, editor, game-launch or E2E capability.
+
+### Python implementation — source evidence
+
+The recursive main tree contains these implementation files outside the Rust Cargo workspace:
+
+| Path | Blob SHA | Size | Evidence |
+|---|---|---:|---|
+| `modules/atc-genesis-engine/engine/core/ecs.py` | `64e833fcd29713bd9e1705bc6dc8bf34b904eba7` | 2,984 B | Entity/component stores, query, systems, Position/Velocity/Sprite and MovementSystem |
+| `modules/atc-genesis-engine/engine/render/renderer2d.py` | `f23f46d26d26bb410efc6c13a7282d708b9052e5` | 1,721 B | pygame rectangle renderer plus headless draw-list path |
+| `modules/atc-genesis-engine/engine/main.py` | `bf4a917c9c7008fa965a5629e35629dd6a7e5be5` | 1,638 B | Demo world, 60-frame loop, headless output |
+| `modules/atc-genesis-engine/engine/tests/test_ecs.py` | `99cf379b5f6e8df325d3d9b42db379afe2657e32` | 1,942 B | Four direct ECS tests |
+| `modules/atc-genesis-engine/engine/MILESTONE_1.md` | `d71f052e6b1a676f6a25e7d67102a03c5b14479d` | 1,749 B | Reports four tests and headless demo as passing on 2026-07-07 |
+
+The Python source is real implementation, not vision-only. The milestone document reports successful execution, but this audit did not rerun Python or verify a display-backed pygame session. Treat the four tests and headless run as REPORTED evidence until independently executed at the recorded source SHAs.
+
+### Rust workspace manifest inventory
+
+Root workspace manifest SHA remains `5befdfbbfedf7756cdc44ca57df9d20b7e3085cc`. All 19 member manifests were fetched from main:
+
+| Cargo package | Manifest blob SHA |
+|---|---|
+| atc-genesis-ai | `9686948fb88c6c2aa88d867dfa2f536eb162000f` |
+| atc-genesis-animation | `85b65082200d51df6271656068ae455b43ae114c` |
+| atc-genesis-assets | `8ff9f9354f2fb5b2193736176e8f26d3e56673f0` |
+| atc-genesis-audio | `c5446e0c490b6009437793707d03acdb886c5cb5` |
+| atc-genesis-build | `ae975e8b8ea631959d86a9e11b447410dd344864` |
+| atc-genesis-cli | `ce896b2ddd1ef390604bf2ce21dda40d10f5ce25` |
+| atc-genesis-ecs | `8148a56d148dd6296782e7ecc0adc9aca4f623fe` |
+| atc-genesis-editor | `8fe89d1ca1ec6d9135bd45ce07f5c34e191d5c58` |
+| atc-genesis-gameplay | `fd7607276fdc722d7338d3210a084324f007caaf` |
+| atc-genesis-input | `58e95a2fe0e4370ee3947221f1dbac8d2609feed` |
+| atc-genesis-network | `a797f0a156bb50ef5d1d3e6ab07b455bb81ffb0d` |
+| atc-genesis-physics | `869f9eb0156f94e2adf6b8981bf1f028eff94e41` |
+| atc-genesis-platform | `77d3ae024e369e68d82329016f7396a1c97999bc` |
+| atc-genesis-renderer | `0871c4748978db5838a9c455ff3fe94f723516d5` |
+| atc-genesis-runtime | `629b088979e7b45f92fcd9b243a5a9109e2152d4` |
+| atc-genesis-sdk | `0f2285b42f7c8703d9fb4446a5a75b8ec28130d9` |
+| atc-genesis-tools | `cf6d982a5e5e536218689a1e1008a388902c596e` |
+| atc-genesis-ui | `331db4f0e7857e3f4908b15b7f7f9e5f6dc31b3e` |
+| atc-genesis-world | `5282a497f5821cc38cf923735ea70dc0692ffcb8` |
+
+Manifest review shows a layered path: platform is dependency-free; ECS depends on platform and world; renderer depends on platform, ECS and animation; editor depends on platform and ECS; runtime composes ECS, physics, platform, renderer, world, gameplay, input, audio, network and animation. This is a manifest-level dependency observation, not proof that the vertical slice works.
+
+### Test inventory and limitations
+
+The recursive source tree exposes one Rust integration-test file, `modules/atc-genesis-runtime/tests/lifecycle.rs` (blob SHA `f571dcbf088d59d7cccf9a1edacaa14fa3f87020`), containing two fixed-timestep tests: default 60 Hz tick and bounded frame-spike behavior. This count excludes inline `#[cfg(test)]` modules embedded in Rust source files; those require source-level enumeration and execution.
+
+No Cargo command was executed in this GitHub-only audit. `cargo metadata`, `cargo fmt --check`, `cargo test --workspace` and strict Clippy remain NOT_RUN here. The successful PR checks are documentation-commit CI, not a substitute for these explicitly recorded commands unless their workflow logs demonstrate that exact coverage.
+
+### G0.1 ownership decision — BLOCKED pending authority
+
+The evidence establishes two implementations, but does not authorize an ownership transfer:
+
+- Python: active-labelled, standalone minimal ECS + pygame renderer + demo loop.
+- Rust: 19-member Cargo workspace with ECS, renderer, runtime and related subsystems.
+
+Recommended resolution for approval: retain Python unchanged as a historical/reference milestone, designate the Rust workspace as the sole forward runtime implementation, and prohibit new Python engine features after an approved migration/retention record is merged. This is a recommendation, not an adopted governance decision. No deletion, archival, migration or ownership change is performed by this commit.
+
+### Remaining G0 work
+
+1. Obtain explicit owner approval for the Python/Rust boundary.
+2. Enumerate inline Rust tests and public API symbols for all 19 crates.
+3. Execute the full Rust baseline on a runner and attach run URLs, exit codes and artifact identities.
+4. Execute the Python four-test suite and headless demo at the exact recorded blobs; separately verify display-backed rendering where a display runner exists.
+5. Inspect renderer capability consumers and test the semantic contract before changing capability values.
+6. Keep runtime implementation changes blocked until G0 ownership and baseline gates close.
