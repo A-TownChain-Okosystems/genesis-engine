@@ -389,3 +389,40 @@ Classification: Python ECS tests and headless demo are now independently TESTED 
 - Python display-backed pygame path: NOT_RUN.
 - Python/Rust ownership: BLOCKED pending explicit decision.
 - Runtime source changes: none.
+
+
+## 14. G0.1 ownership decision — owner-approved 2026-12-13
+
+### Decision and authority
+
+The repository owner explicitly approved the following ownership boundary in the project conversation on 2026-12-13:
+
+- **Rust Cargo workspace:** sole forward implementation of the active Genesis Engine runtime.
+- **Python engine under `modules/atc-genesis-engine`:** retained unchanged as a historical/reference implementation. No new Python engine features.
+- **Genesis Engine:** remains Runtime-SSOT.
+- **Migration:** prohibited unless separately approved.
+- **Deletion or archival:** prohibited unless separately approved.
+- **No parallel runtime development:** new runtime capabilities are implemented in the canonical Rust workspace only.
+
+This decision resolves the forward-ownership ambiguity. It does not retroactively erase the Python implementation's tested historical value, transfer its code, or authorize destructive repository operations.
+
+### Scope and controls
+
+- Preserve all existing Python source, tests, documentation and history unchanged.
+- Do not delete, archive, rename, move or rewrite Python files as part of this decision.
+- Do not add new Python runtime/ECS/renderer/game-loop features.
+- Any future migration must have a separate reviewed plan with source mapping, behavior-parity tests, provenance and explicit approval.
+- Rust remains the canonical implementation; avoid introducing duplicate subsystem implementations elsewhere.
+- This is an ownership decision, not evidence that Rust runtime, GPU rendering, editor integration or a runnable game is complete.
+
+### G0 disposition
+
+- G0.1 ownership decision: **APPROVED / RECORDED**.
+- G0.2 source inventory: **SOURCE_REVIEWED** at the recorded SHAs in sections 11–13.
+- Python exact-blob tests and headless demo: **TESTED** as recorded in section 13.
+- Rust full local baseline commands: **NOT_RUN** in the recorded audit; do not mark the entire G0 gate closed until the required baseline evidence and issue/PR reconciliation are complete.
+- Runtime source changes: **NONE** in this governance update.
+
+### G1 preparation boundary
+
+G1 may proceed as a contract/design phase using existing canonical Rust modules. First define project manifest and template identity, scene/entity lifecycle, versioned asset references, runtime profile/fixed-tick semantics and renderer submission/capability semantics. The first implementation remains blocked until these contracts have tests and the smallest vertical-slice dependency path is agreed. No new module or parallel subsystem is authorized by this decision.
