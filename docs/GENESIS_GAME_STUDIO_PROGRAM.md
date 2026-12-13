@@ -286,3 +286,106 @@ Recommended resolution for approval: retain Python unchanged as a historical/ref
 - This result supersedes the earlier pending/in-progress CI snapshot recorded before completion.
 - Green CI does not prove a runnable game, GPU backend, complete editor, Python test execution, or E2E behavior.
 - The 19-member Rust workspace source audit and the Python implementation/test rerun remain separate G0 tasks. No ownership decision or runtime modification is implied by this CI result.
+
+
+## 13. G0.2 source-level audit — 2026-12-13
+
+### Audit anchor and method
+
+- Source audit anchor: PR branch HEAD `4ebd4a8c5affee6ab9b2411d15cfcd7dc40f6d30`.
+- Root workspace manifest: `Cargo.toml`, blob SHA `5befdfbbfedf7756cdc44ca57df9d20b7e3085cc`.
+- Recursive Git tree: 276 entries; not truncated.
+- All 19 workspace member manifests were fetched and reviewed. Rust source files were reviewed for exported API surfaces and `#[test]` annotations.
+- Counts below are source annotations, not executed test results.
+
+### Workspace member dependency and test inventory
+
+| Cargo member | Direct internal dependencies | `#[test]` annotations |
+|---|---|---:|
+| atc-genesis-ai | — | 4 |
+| atc-genesis-animation | — | 2 |
+| atc-genesis-assets | platform | 10 |
+| atc-genesis-audio | platform | 2 |
+| atc-genesis-build | — | 2 |
+| atc-genesis-cli | — | 0 |
+| atc-genesis-ecs | platform, world | 10 |
+| atc-genesis-editor | platform, ecs | 2 |
+| atc-genesis-gameplay | ecs, input, platform | 9 |
+| atc-genesis-input | — | 0 |
+| atc-genesis-network | — | 18 |
+| atc-genesis-physics | platform, ecs, world | 8 |
+| atc-genesis-platform | — | 0 |
+| atc-genesis-renderer | platform, ecs, animation | 9 |
+| atc-genesis-runtime | ecs, physics, platform, renderer, world, gameplay, input, audio, network, animation | 12 |
+| atc-genesis-sdk | platform, ecs | 2 |
+| atc-genesis-tools | — | 0 |
+| atc-genesis-ui | platform | 1 |
+| atc-genesis-world | platform | 5 |
+| **Total** | **19 members** | **96 annotations** |
+
+The 96 annotations are distributed across Rust source files, including inline unit-test modules. The only separately located Rust integration-test file in the recursive tree is `modules/atc-genesis-runtime/tests/lifecycle.rs` (two tests, included in the runtime count above). These annotations are not proof that all tests pass. No local Cargo workspace command was executed in this audit; workspace test execution remains NOT_RUN here.
+
+### Interface and integration findings
+
+- **Platform:** provides shared IDs, Transform and subsystem traits; it is a contract crate, not a concrete platform backend.
+- **ECS / World:** native entity/component storage, resources, lifecycle, system access and chunk streaming foundations are present. World generation DSL files are present, but a complete authoring/runtime pipeline is not proven.
+- **Physics:** fixed-step simulation, body/collider management, AABB queries and a world bridge exist. This remains a limited custom solver, not evidence of a production rigid-body stack.
+- **Renderer:** camera, render graph, draw collection, sorting, culling, resource bindings and backend traits exist. Inspected concrete backends remain Null/command-buffer implementations; no GPU API backend or rendered GPU frame is evidenced. The command-buffer capability report (`backend=Null`, `compute=true`) remains a contract inconsistency requiring review.
+- **Assets:** import/cook records, dependency ordering, validation and registry logic exist. The in-memory store and 64-bit content identifiers do not establish persistent content storage, production importers, cache, streaming or cryptographic integrity.
+- **Animation:** skeleton, tracks, clips and player primitives exist; full asset-driven animation import and runtime/editor authoring are not established.
+- **Audio:** spatial attenuation, mixer and voice/bus structures exist; the inspected backend is Null. No hardware audio output path is established.
+- **AI:** the crate contains behavior-state and grid pathfinding primitives, but its manifest has no dependency on ECS/runtime and no Aurora-AI integration is established.
+- **Network:** snapshot/replication structures and packet guards exist. The runtime integration is present at source level, but transport deployment, multiplayer session E2E and rollback completeness are not established.
+- **Editor:** `SceneDocument` supports node CRUD, transforms, selection, undo and serialization. Its manifest depends only on platform and ECS; no direct renderer, runtime, assets, UI or build integration is declared. This is a document/model foundation, not a complete visual Studio.
+- **UI:** basic rectangles, pointer/key events, focus and button tree primitives exist; this is not a dockable editor shell or viewport.
+- **SDK:** a small GamePlugin lifecycle and GameContext abstraction exist; it depends on ECS/platform rather than the canonical runtime crate.
+- **Build:** manifest validation, file collection and FNV-1a checksum exist. FNV-1a is not a cryptographic integrity digest; a reproducible target compiler/link/package pipeline is not established.
+- **CLI:** `create` writes a basic README and placeholder `main.rs`; it does not consume the existing minimal-2D template. `build` and `test` delegate to Cargo. `run` and `package` only print delegation messages and do not launch or package a game. The CLI manifest declares no engine-module dependencies.
+- **Tools:** the inspected crate is a minimal profiler/counter surface, with no direct dependencies on runtime or platform.
+
+### Five directories outside the Cargo workspace
+
+- `modules/atc-genesis-engine`: contains the Python ECS/pygame renderer/demo, test and milestone documentation, plus design/DSL files. It is an actual separate implementation tree, not a Cargo package.
+- `modules/atc-genesis-creatures`: contains documentation and five `.atc` design/spec files; no Cargo manifest or Rust package was found.
+- `modules/atc-genesis-docs`: README only.
+- `modules/atc-genesis-samples`: README only.
+- `modules/atc-genesis-templates`: README and `templates/minimal-2d/project.genesis.yaml`; no Cargo package. CLI/template integration is not implemented by the inspected CLI path.
+
+### Python implementation — exact-blob execution
+
+The following Git blob hashes were reproduced locally from the fetched file contents before execution:
+
+| Path | Git blob SHA | Result |
+|---|---|---|
+| `engine/core/ecs.py` | `64e833fcd29713bd9e1705bc6dc8bf34b904eba7` | exact blob hash match |
+| `engine/tests/test_ecs.py` | `99cf379b5f6e8df325d3d9b42db379afe2657e32` | exact blob hash match |
+| `engine/render/renderer2d.py` | `f23f46d26d26bb410efc6c13a7282d708b9052e5` | exact blob hash match |
+| `engine/main.py` | `bf4a917c9c7008fa965a5629e35629dd6a7e5be5` | exact blob hash match |
+
+Execution results against these byte-identical source blobs:
+- `python -m pytest -q engine/tests/test_ecs.py`: **4 passed**.
+- `python -m py_compile engine/core/ecs.py`: passed.
+- `python main.py --headless`: completed 60 frames; final frame reported five entities rendered and emitted five draw records.
+- Display-backed pygame window/render path: **NOT_RUN**. The headless path deliberately does not initialize pygame.
+
+Classification: Python ECS tests and headless demo are now independently TESTED at the exact recorded source blobs. This does not resolve whether Python is an active implementation or a retained reference; the ownership decision remains BLOCKED pending explicit owner approval.
+
+### P0/P1 implementation gaps
+
+1. **P0 — Runtime ownership:** Python engine tree and Rust workspace overlap in ECS, runtime loop and rendering. Do not extend, delete or archive either side before the owner decision.
+2. **P0 — Runnable vertical slice:** CLI `run`/ `package` are placeholders; the CLI does not load the template, connect SceneDocument to runtime, resolve assets or produce a game artifact.
+3. **P0 — Rendering:** no concrete GPU backend is evidenced; command-buffer capability metadata needs correction before consumers depend on it.
+4. **P1 — Studio integration:** editor has no declared renderer/runtime/assets/UI/build integration; no complete viewport/inspector/project browser/play-in-editor path.
+5. **P1 — Audio/AI:** only Null audio backend is evidenced; AI primitives are not integrated with ECS/runtime or Aurora-AI.
+6. **P1 — Release pipeline:** build module does not prove reproducible executable packaging, signed artifact manifests, SBOM or cryptographic artifact integrity.
+
+### G0.2 disposition
+
+- 19 Cargo manifests: source-reviewed.
+- Rust source API/test-marker inventory: source-reviewed; 96 test annotations identified.
+- Rust tests and Cargo commands: NOT_RUN locally in this audit.
+- Python ECS tests: TESTED, 4/4, exact Git blob hashes verified.
+- Python headless demo: TESTED, 60 frames / five entities.
+- Python display-backed pygame path: NOT_RUN.
+- Python/Rust ownership: BLOCKED pending explicit decision.
+- Runtime source changes: none.
