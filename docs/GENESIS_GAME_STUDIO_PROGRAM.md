@@ -526,3 +526,82 @@ The headless gate proves orchestration and determinism only; it does not prove a
 - New Cargo members or duplicate implementations: **NOT_AUTHORIZED**.
 - Python source changes, migration, deletion or archival: **NOT_AUTHORIZED**.
 - G0 overall remains **OPEN** until the Rust workspace baseline commands and remaining evidence are completed on an exact current HEAD.
+
+
+
+## 16. G1.1–G1.3 contract refinement — implementation-aware corrections
+
+This refinement is documentation-only and is based on a fresh source read of the following exact blobs:
+- minimal-2d template: `78e76c75a567da671bdc6d8fedaae1c1d8537d7a`
+- CLI: `031dc140acb7d9e9179b6ae89be41ebb8696d510`
+- Editor SceneDocument: `f735195d889b90b77778955068dcf8914d1bef74`
+- platform contracts: `53aea87706fea8a30967475dd670a09581e80bd4`
+- AssetPipeline: `8c10432c2e937e4519dc39a1abdd6cb8642889a5`
+
+### G1.1 Project manifest — current facts and proposed contract
+
+The existing YAML fixture contains exactly:
+- `engine: genesis-engine`
+- `version: 0.1.0`
+- `name: minimal-2d`
+- `rendering: 2d`
+- `simulation: fixed`
+- `entry_scene: scenes/main.scene`
+
+This is a fixture, not yet a versioned schema. The CLI's current `create` implementation creates `assets/`, `src/`, README and a placeholder Rust main; it does not copy or instantiate this template. `run` and `package` only print delegation messages. No actual project loader is evidenced.
+
+Draft contract proposal:
+- Keep `engine` as a stable engine identifier; add an explicit `schema_version` independent of the human-facing project `version`.
+- Treat `version` as project content/release version, not schema compatibility.
+- Treat `name` as display metadata; add or derive a stable immutable `project_id` rather than using a mutable name as identity.
+- Restrict `rendering` and `simulation` to declared enums; reject unsupported values (fail closed).
+- Resolve `entry_scene` relative to the canonical project root; reject absolute paths, parent traversal, symlink escapes and missing files.
+- Require deterministic diagnostics with field path, stable error code and actionable reason.
+- Template identity/version and source digest must be recorded so generated projects are reproducible.
+
+Acceptance tests: canonical fixture round-trip; missing/unknown schema version; unknown fields policy; unsupported rendering/simulation; missing entry scene; absolute and traversal path rejection; symlink escape rejection; stable diagnostic ordering.
+
+### G1.2 SceneDocument — verified defects and contract
+
+The current `SceneDocument` has concrete correctness defects:
+- `create_node` accepts duplicate IDs as a silent no-op and accepts a parent that is absent.
+- `deserialize` maps parent value 0 to `None`, making EntityId(0) impossible to represent as a parent.
+- Parent validation checks existence but not cycles or self-parenting.
+- Float parsing accepts non-finite IEEE values unless explicitly rejected after parsing.
+- `undo` restores nodes but not selection.
+- `apply_to_world` mutates incrementally; a later failure can leave earlier entities changed.
+- Serialization sorts nodes by ID, but the delimiter escaping format needs adversarial round-trip tests (including backslash sequences).
+
+Required contract: non-sentinel optional parent encoding; unique IDs; parent existence; no self-parent/cycles; finite transforms; defined quaternion and scale invariants; versioned serialization; deterministic canonical ordering; full document validation before world mutation; atomic apply/rollback; undo state includes all user-visible document state.
+
+Acceptance tests: self-cycle and multi-node cycle; ID zero as valid ID; duplicate ID; missing parent; NaN/±Infinity; zero/invalid quaternion policy; malformed escape sequences; deterministic serialization; undo/selection restoration; fault-injected apply proving world remains unchanged on error.
+
+### G1.3 Asset resolution — correction to the earlier gap wording
+
+The existing AssetPipeline already sorts and deduplicates dependency lists, detects missing dependency records, rejects dependency cycles, and produces deterministic dependency order. Its tests explicitly cover transitive ordering, missing dependencies and cycles. These capabilities are **implemented in the in-memory pipeline** and must not be described as wholly absent.
+
+Remaining gaps are different:
+- AssetPipeline records are in-memory only; no persistent asset database or cache is evidenced.
+- The content digest is FNV-1a 64-bit. It is suitable only as a lightweight non-cryptographic checksum, not authenticity or collision-resistant integrity.
+- `stable_asset_id` mixes source, kind and 64-bit content hash into a u128, but does not provide a cryptographic identity guarantee.
+- The pipeline does not evidence importer/cooker version pinning, content-addressed cooked artifacts, cache invalidation, atomic artifact writes or durable provenance.
+- The generic `AssetStore` contract only exposes `contains` and `kind`; it does not resolve a stable URI/path to an asset record or provide bytes/handles to the runtime.
+
+Draft contract proposal:
+- Separate stable logical AssetId from cryptographic content digest.
+- Define canonical project-relative asset URI rules and case/Unicode normalization.
+- Define a cryptographic digest (e.g. SHA-256) for source and cooked artifact integrity; do not silently repurpose the existing FNV field.
+- Persist source URI, AssetId, AssetKind, source digest, importer/cooker identity+version, dependency list, cooked artifact digest and schema version.
+- Require deterministic topological ordering and fail-closed behavior for missing/cyclic dependencies (the current in-memory pipeline already provides a baseline for this).
+- Define cache invalidation and atomic artifact publication.
+
+Acceptance tests: same project inputs yield identical manifests/order; source changes invalidate cooked outputs; importer version changes invalidate outputs; missing/cyclic dependencies fail; tampered artifact digest fails; restart reload reproduces the same asset graph.
+
+### G1.1–G1.3 disposition
+
+- Current implementation facts: **SOURCE_REVIEWED** at the exact blobs above.
+- Contract proposals: **DRAFT**, not ratified.
+- Existing in-memory dependency graph behavior: **IMPLEMENTED / SOURCE_TESTS_PRESENT**; execution status remains NOT_RUN in this audit.
+- Persistent asset database, cryptographic content integrity and runtime asset-handle resolution: **NOT_EVIDENCED**.
+- Project loader/template integration: **NOT_IMPLEMENTED** in the inspected CLI path.
+- Runtime implementation authorization: **NOT_GRANTED**.
