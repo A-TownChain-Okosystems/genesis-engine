@@ -605,3 +605,38 @@ Acceptance tests: same project inputs yield identical manifests/order; source ch
 - Persistent asset database, cryptographic content integrity and runtime asset-handle resolution: **NOT_EVIDENCED**.
 - Project loader/template integration: **NOT_IMPLEMENTED** in the inspected CLI path.
 - Runtime implementation authorization: **NOT_GRANTED**.
+
+
+## 17. Exact-HEAD Rust workspace baseline and G1 ratification gate
+
+### Exact source identity
+- Branch: `docs/genesis-game-studio-program`
+- Commit: `9df5a98a4a8bcdceacff47826cbb80d8a7619d3c`
+- Cargo workspace manifest blob: `5befdfbbfedf7756cdc44ca57df9d20b7e3085cc`
+- Workspace members declared: 19.
+- No source, Cargo manifest, dependency, test or Python changes were made by this documentation update.
+
+### CI evidence for this exact commit
+- SDK Build and Test run `49216762221`: completed SUCCESS. Job `cargo`; Build and Test steps completed SUCCESS.
+- Determinism Gate run `49216762184`: completed SUCCESS.
+- Dependency Review run `49216762170`: completed SUCCESS.
+- Repository Governance run `49216762343`: completed SUCCESS.
+- CodeQL run `49216762192`: completed SUCCESS.
+- Enterprise CI run `49216762411`: Rust quality gates (format, check, test, clippy, documentation) completed SUCCESS; dependency security gate was still IN_PROGRESS at observation time.
+
+Therefore: Rust format/check/test/clippy/documentation gates and SDK Build/Test are verified successful on this exact HEAD. Overall CI is **NOT YET FULLY COMPLETE** while the Enterprise dependency security job remains in progress. Do not mark the commit fully CI_VERIFIED until that job and the workflow conclude successfully.
+
+### G1.1–G1.3 ratification package — decision required
+
+The following are proposed normative defaults, not ratified decisions:
+1. Manifest: introduce `schema_version: 1` independent of project `version`; use a stable explicit `project_id`; strict v1 validation; reject unsupported schema versions and unknown fields; project-relative entry-scene paths only, with traversal and symlink escape rejection.
+2. SceneDocument: serialize parent as an explicit optional value (never reserve EntityId(0)); reject duplicate IDs, missing parents, self-parenting and cycles; reject all non-finite transform values; require a normalized finite quaternion within a defined tolerance; validate the full document before mutation; apply atomically; include selection in undo snapshots. A versioned scene format migration policy must be defined before changing the current format.
+3. Assets: retain AssetId as logical identity, independent of content identity; use SHA-256 for source and cooked artifact digests; preserve FNV-1a only as legacy/non-security metadata during transition; define canonical project-relative asset URIs; persist importer/cooker name+version, dependency graph and artifact digest; publish cooked artifacts atomically and invalidate cache on source or toolchain identity changes.
+
+No contract is marked RATIFIED in this section. Owner approval is required for these normative choices, especially strict unknown-field handling, project_id generation, quaternion tolerance/zero-scale policy, scene format migration, URI normalization/case rules and the digest transition.
+
+### Disposition
+- G0 Rust workspace baseline: CI execution evidence substantially complete on exact HEAD; final security workflow result pending.
+- G1.1–G1.3: source-reviewed; ratification package prepared; **RATIFICATION PENDING**.
+- Runtime implementation authorization: **NOT GRANTED**.
+- Vertical integration scope: blocked until G1 ratification and test/evidence review are complete.
