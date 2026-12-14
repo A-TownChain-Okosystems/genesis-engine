@@ -372,7 +372,7 @@ Classification: Python ECS tests and headless demo are now independently TESTED 
 
 ### P0/P1 implementation gaps
 
-1. **P0 — Runtime ownership:** Python engine tree and Rust workspace overlap in ECS, runtime loop and rendering. Do not extend, delete or archive either side before the owner decision.
+1. **RESOLVED — Runtime ownership:** owner approval in section 14 makes Rust the sole forward runtime implementation; Python is retained unchanged as historical/reference code. No deletion, archival or migration is authorized.
 2. **P0 — Runnable vertical slice:** CLI `run`/ `package` are placeholders; the CLI does not load the template, connect SceneDocument to runtime, resolve assets or produce a game artifact.
 3. **P0 — Rendering:** no concrete GPU backend is evidenced; command-buffer capability metadata needs correction before consumers depend on it.
 4. **P1 — Studio integration:** editor has no declared renderer/runtime/assets/UI/build integration; no complete viewport/inspector/project browser/play-in-editor path.
@@ -387,7 +387,7 @@ Classification: Python ECS tests and headless demo are now independently TESTED 
 - Python ECS tests: TESTED, 4/4, exact Git blob hashes verified.
 - Python headless demo: TESTED, 60 frames / five entities.
 - Python display-backed pygame path: NOT_RUN.
-- Python/Rust ownership: BLOCKED pending explicit decision.
+- Python/Rust ownership: APPROVED / RECORDED in section 14.
 - Runtime source changes: none.
 
 
@@ -426,3 +426,103 @@ This decision resolves the forward-ownership ambiguity. It does not retroactivel
 ### G1 preparation boundary
 
 G1 may proceed as a contract/design phase using existing canonical Rust modules. First define project manifest and template identity, scene/entity lifecycle, versioned asset references, runtime profile/fixed-tick semantics and renderer submission/capability semantics. The first implementation remains blocked until these contracts have tests and the smallest vertical-slice dependency path is agreed. No new module or parallel subsystem is authorized by this decision.
+
+
+## 15. G1 contract baseline — source review at owner-approved Rust boundary
+
+### Scope and source identity
+
+This is a contract-design baseline only. It authorizes no runtime implementation, new Cargo member, migration, Python modification or backend claim. The reviewed source is the PR branch at `a46c73f2d0e7afa61229c65c793a87e99b65896e`.
+
+| Existing source | Blob SHA | G1 relevance |
+|---|---|---|
+| `Cargo.toml` | `5befdfbbfedf7756cdc44ca57df9d20b7e3085cc` | 19-member workspace boundary |
+| `modules/atc-genesis-platform/src/lib.rs` | `53aea87706fea8a30967475dd670a09581e80bd4` | Shared EntityId, AssetId, Transform, Renderer, AssetStore contracts |
+| `modules/atc-genesis-editor/Cargo.toml` | `8fe89d1ca1ec6d9135bd45ce07f5c34e191d5c58` | Editor currently depends only on platform and ECS |
+| `modules/atc-genesis-editor/src/lib.rs` | `f735195d889b90b77778955068dcf8914d1bef74` | SceneDocument and ECS application |
+| `modules/atc-genesis-runtime/src/lifecycle.rs` | `7809076c911a6d80d0aa8c13861e72c30ba64e7b` | Fixed timestep and runtime phases |
+| `modules/atc-genesis-runtime/src/lib.rs` | `9ffa6dc6f46b1db61a7cc272b291be1163587d10` | Runtime composition |
+| `modules/atc-genesis-renderer/src/backend.rs` | `c5bd15099195c933756b734583307941e372a0fc` | Renderer abstraction and current Null/command-buffer implementations |
+| `modules/atc-genesis-assets/src/lib.rs` | `8c10432c2e937e4519dc39a1abdd6cb8642889a5` | In-memory asset store and import metadata |
+| `modules/atc-genesis-build/src/lib.rs` | `c8ca893727f292f0ae397dcb35549dabdb68e710` | Package manifest and file collection primitives |
+| `modules/atc-genesis-cli/src/main.rs` | `031dc140acb7d9e9179b6ae89be41ebb8696d510` | Current CLI behavior |
+| `modules/atc-genesis-templates/templates/minimal-2d/project.genesis.yaml` | `78e76c75a567da671bdc6d8fedaae1c1d8537d7a` | Existing minimal-2d manifest |
+
+### G1.1 — Project and template contract
+
+Existing template fields are `engine`, `version`, `name`, `rendering`, `simulation` and `entry_scene`. Treat these as the compatibility baseline, not yet as a ratified schema.
+
+Required contract decisions before implementation:
+- schema identifier/version and strict unknown-field policy;
+- canonical project-root resolution and path traversal/symlink policy;
+- stable project identity separate from display name;
+- template ID/version and immutable template provenance;
+- entry-scene existence and supported rendering/simulation profile validation;
+- deterministic diagnostics and fail-closed behavior for unsupported schema versions.
+
+Acceptance evidence: valid minimal-2d fixture loads; malformed, unknown-version, missing-entry-scene and path-escape fixtures fail with stable diagnostics.
+
+### G1.2 — Scene, entity and lifecycle contract
+
+Current SceneDocument supports node CRUD, transform, selection, undo, text serialization and ECS application. It is not yet a complete persisted scene contract.
+
+Source-level issues to resolve with tests before implementation:
+- `create_node` accepts a parent ID that may not exist at insertion time;
+- parent cycles are not rejected by deserialization's current missing-parent check;
+- `deserialize` parses floats but does not reject NaN/infinity;
+- parent ID zero is used as the no-parent sentinel, although EntityId is an unrestricted u64 wrapper;
+- undo restores nodes but not selection state;
+- applying a document mutates ECS incrementally, so an error can leave partial changes.
+
+Required contract: validate the entire scene graph and all numeric values before mutation; define stable entity-ID allocation, parent-cycle policy, transform invariants, scene schema/versioning, atomic apply semantics and undo/redo scope. Acceptance evidence must include round-trip/property tests, malformed-input corpus, cycle/duplicate/missing-parent tests, non-finite transform rejection and all-or-nothing ECS application.
+
+### G1.3 — Asset identity and resolution contract
+
+The platform exposes AssetId(u128), AssetStore and WorldAssetResolver. The current AssetPipeline stores source strings, AssetKind, FNV-1a 64-bit content hashes, cooked flags and dependency IDs in memory.
+
+Required contract: define canonical asset URI/path rules, stable identity vs content digest, cryptographic digest algorithm, importer/cooker versioning, dependency-cycle handling, missing-dependency diagnostics, cache invalidation and deterministic resolution. FNV-1a may remain a non-security lookup checksum but must not be presented as artifact-integrity evidence. Acceptance evidence: stable manifest fixtures, dependency DAG/cycle tests, missing asset tests and content-change invalidation tests.
+
+### G1.4 — Runtime profile and fixed-tick contract
+
+Runtime lifecycle currently defaults to 1/60 s and eight maximum steps per presented frame; it reports dropped time and interpolation alpha. The broader runtime composes systems but does not yet expose a complete project-to-runtime bootstrap contract.
+
+Required contract: distinguish simulation tick from presentation frame; specify pause/step/time-scale behavior, backlog/drop policy, input sampling boundary, deterministic command ordering and shutdown semantics. State whether determinism is guaranteed only for a fixed input/tick stream or across hardware/platforms. Acceptance evidence: fixed input trace yields identical canonical state hashes on repeated headless runs; overload, invalid delta, pause/resume and shutdown tests.
+
+### G1.5 — Renderer submission and capability contract
+
+The platform Renderer trait exposes begin/submit/end. Current inspected backends are NullBackend and CommandBufferBackend. CommandBufferBackend reports GraphicsBackend::Null while claiming compute=true; that is a capability-contract inconsistency to resolve before consumers rely on it. No concrete GPU API backend is evidenced by this audit.
+
+Required contract: separate API/backend identity from feature capabilities; define frame lifecycle, resource lifetime, resize/surface loss, submission ordering, error propagation and headless behavior. Capabilities must be derived from the actual backend and must not advertise unsupported features. Acceptance evidence: backend conformance tests and an actual GPU-backed vertical-slice proof on one declared target before any GPU capability is marked implemented.
+
+### G1.6 — Editor and vertical integration boundary
+
+The editor manifest currently declares only platform and ECS dependencies. Runtime already depends on ECS, physics, platform, renderer, world, gameplay, input, audio, network and animation; it does not depend on editor, assets or build. Avoid reversing dependency direction by making runtime depend on editor.
+
+Proposed dependency flow for the first slice:
+`CLI/project-loader -> project contract -> scene loader -> asset resolver -> runtime -> renderer backend`.
+Editor should consume the same project/scene/runtime-facing contracts through a thin adapter; it must not own a second runtime or renderer. Build/package consumes validated project and asset manifests, not editor internals.
+
+The minimal-2d template is currently outside the Cargo workspace and the inspected CLI `create` path generates a generic skeleton rather than consuming it. `run` and `package` currently print delegation messages rather than executing the pipeline.
+
+### G1.7 — Deterministic headless acceptance gate
+
+Before a runtime implementation PR is authorized, define a test fixture that:
+1. loads the versioned minimal-2d project manifest;
+2. validates and loads the entry scene;
+3. resolves a versioned asset set;
+4. instantiates the scene atomically into the canonical Rust ECS;
+5. advances a fixed, explicit input/tick trace;
+6. submits a deterministic render command stream to a headless backend;
+7. emits canonical state and render-command digests;
+8. repeats the run and compares digests byte-for-byte.
+
+The headless gate proves orchestration and determinism only; it does not prove a GPU backend, display output, packaging or cross-platform determinism.
+
+### G1 disposition
+
+- G1 source baseline: **SOURCE_REVIEWED** at the exact SHAs above.
+- Contract design: **DRAFT**, pending owner/maintainer review and explicit ratification.
+- Implementation authorization: **NOT_GRANTED** by this document.
+- New Cargo members or duplicate implementations: **NOT_AUTHORIZED**.
+- Python source changes, migration, deletion or archival: **NOT_AUTHORIZED**.
+- G0 overall remains **OPEN** until the Rust workspace baseline commands and remaining evidence are completed on an exact current HEAD.
