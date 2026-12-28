@@ -2,6 +2,7 @@ use atc_genesis_platform::{AssetId, EntityId, FrameId, Renderer, Transform};
 pub mod animation;
 pub mod backend;
 pub mod batching;
+pub mod camera_rig;
 pub mod ecs;
 pub mod render_item;
 pub mod resources;
@@ -11,6 +12,7 @@ pub use backend::{
     RenderCapabilities,
 };
 pub use batching::{build_batches, RenderBatch, RenderItem};
+pub use camera_rig::{CameraMode, CameraRig, CameraRigConfig};
 pub use render_item::{collect_entity, collect_render_items};
 pub use resources::{
     MaterialHandle, MeshHandle, MeshMaterialBinding, RenderResourceBindings, TextureHandle,

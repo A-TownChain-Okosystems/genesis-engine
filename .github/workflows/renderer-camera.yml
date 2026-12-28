@@ -1,0 +1,36 @@
+name: Renderer Camera Tests
+
+on:
+  pull_request:
+    paths:
+      - "modules/atc-genesis-renderer/**"
+      - "modules/atc-genesis-platform/**"
+      - "modules/atc-genesis-ecs/**"
+      - ".github/workflows/renderer-camera.yml"
+  push:
+    branches:
+      - "feat/chronicles-dual-perspective-camera"
+    paths:
+      - "modules/atc-genesis-renderer/**"
+      - "modules/atc-genesis-platform/**"
+      - "modules/atc-genesis-ecs/**"
+      - ".github/workflows/renderer-camera.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  renderer:
+    name: Renderer format, check, and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format renderer crate
+        run: cargo fmt --manifest-path modules/atc-genesis-renderer/Cargo.toml -- --check
+      - name: Check renderer crate
+        run: cargo check --manifest-path modules/atc-genesis-renderer/Cargo.toml --all-targets
+      - name: Test renderer crate
+        run: cargo test --manifest-path modules/atc-genesis-renderer/Cargo.toml
