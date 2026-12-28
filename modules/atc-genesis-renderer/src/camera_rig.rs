@@ -96,8 +96,7 @@ impl CameraRig {
         if !delta_x.is_finite() || !delta_y.is_finite() {
             return;
         }
-        self.yaw = (self.yaw + delta_x * self.config.sensitivity)
-            .rem_euclid(std::f32::consts::TAU);
+        self.yaw = (self.yaw + delta_x * self.config.sensitivity).rem_euclid(std::f32::consts::TAU);
         self.pitch = (self.pitch - delta_y * self.config.sensitivity)
             .clamp(self.config.min_pitch, self.config.max_pitch);
     }
@@ -108,16 +107,8 @@ impl CameraRig {
         let forward = [sin_yaw * cos_pitch, sin_pitch, -cos_yaw * cos_pitch];
         let right = [cos_yaw, 0.0, sin_yaw];
         let target = match self.mode {
-            CameraMode::FirstPerson => [
-                focus[0],
-                focus[1] + self.config.eye_height,
-                focus[2],
-            ],
-            CameraMode::ThirdPerson => [
-                focus[0],
-                focus[1] + self.config.target_height,
-                focus[2],
-            ],
+            CameraMode::FirstPerson => [focus[0], focus[1] + self.config.eye_height, focus[2]],
+            CameraMode::ThirdPerson => [focus[0], focus[1] + self.config.target_height, focus[2]],
         };
         let position = match self.mode {
             CameraMode::FirstPerson => target,
